@@ -8,8 +8,11 @@ import com.clement.ecommerceordermanagementapi.entity.Category;
 import com.clement.ecommerceordermanagementapi.entity.Product;
 import com.clement.ecommerceordermanagementapi.entity.ProductStatus;
 import com.clement.ecommerceordermanagementapi.exception.DuplicateResourceException;
+import com.clement.ecommerceordermanagementapi.exception.ResourceInUseException;
 import com.clement.ecommerceordermanagementapi.exception.ResourceNotFoundException;
+import com.clement.ecommerceordermanagementapi.repository.CartItemRepository;
 import com.clement.ecommerceordermanagementapi.repository.CategoryRepository;
+import com.clement.ecommerceordermanagementapi.repository.OrderItemRepository;
 import com.clement.ecommerceordermanagementapi.repository.ProductRepository;
 import com.clement.ecommerceordermanagementapi.specification.ProductSpecification;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,8 @@ import java.util.stream.Collectors;
 public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final CartItemRepository cartItemRepository;
+    private final OrderItemRepository orderItemRepository;
 
     public ProductResponse createProduct(ProductRequest request) {
         log.info("Creating new product with SKU: {}", request.getSku());
@@ -118,6 +123,11 @@ public class ProductService {
 
         if (!productRepository.existsById(id)) {
             throw new ResourceNotFoundException("Product", id);
+        }
+
+        if (orderItemRepository.existsByProductId(id) || cartItemRepository.existsByProductId(id)) {
+            throw new ResourceInUseException(
+                    "Product cannot be deleted because it appears in orders or carts. Set its status to DISCONTINUED instead.");
         }
 
         productRepository.deleteById(id);

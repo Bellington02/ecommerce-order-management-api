@@ -10,5 +10,4 @@ public class EcommerceOrderManagementApiApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(EcommerceOrderManagementApiApplication.class, args);
 	}
-    
 }

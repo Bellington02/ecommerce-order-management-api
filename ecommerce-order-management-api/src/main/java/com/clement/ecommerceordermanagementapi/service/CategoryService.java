@@ -4,8 +4,13 @@ import com.clement.ecommerceordermanagementapi.dto.request.CategoryRequest;
 import com.clement.ecommerceordermanagementapi.dto.response.CategoryResponse;
 import com.clement.ecommerceordermanagementapi.entity.Category;
 import com.clement.ecommerceordermanagementapi.exception.DuplicateResourceException;
+import com.clement.ecommerceordermanagementapi.exception.ResourceInUseException;
 import com.clement.ecommerceordermanagementapi.exception.ResourceNotFoundException;
+import com.clement.ecommerceordermanagementapi.repository.CartItemRepository;
 import com.clement.ecommerceordermanagementapi.repository.CategoryRepository;
+import com.clement.ecommerceordermanagementapi.repository.OrderItemRepository;
+import com.clement.ecommerceordermanagementapi.repository.ProductRepository;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,6 +23,8 @@ import java.util.stream.Collectors;
 
 public class CategoryService {
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+
 
     public CategoryResponse createCategory(CategoryRequest request) {
         log.info("Creating new category with name: {}", request.getName());
@@ -82,6 +89,10 @@ public class CategoryService {
             throw new ResourceNotFoundException("Category", id);
         }
 
+        if (productRepository.existsByCategoryId(id)) {
+            throw new ResourceInUseException(
+                    "Category cannot be deleted because it still has products. Move or delete those products first.");
+        }
         categoryRepository.deleteById(id);
         log.info("Category deleted successfully with ID: {}", id);
     }
